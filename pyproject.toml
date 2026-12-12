@@ -1,15 +1,19 @@
 [project]
 name = "achtung"
 version = "0.1.0"
-description = "Achtung (SafeReach): real-time disaster info and relief matching (KFS prototype)"
+description = "Achtung (SafeReach): FastAPI and SQLAlchemy disaster info and relief matching backend"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "fastapi>=0.115",
+    "pydantic-settings>=2.7",
+    "python-multipart>=0.0.20",
     "requests>=2.34",
-    "textual>=8",
+    "sqlalchemy>=2.0",
+    "uvicorn[standard]>=0.34",
 ]
 authors = [
-    { name = "SafeReach Team" },
+    { name = "snaps-sys Team" },
 ]
 
 [project.scripts]
@@ -17,6 +21,7 @@ achtung = "achtung.main:main"
 
 [dependency-groups]
 dev = [
+    "httpx>=0.28",
     "pytest>=9",
     "ruff>=0.17",
 ]
