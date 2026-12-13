@@ -43,7 +43,7 @@ returns one incident (`200`) or `404`.
 
 ### `POST /api/v1/incidents/{incident_id}/photo`
 
-accepts multipart `file` (`image/jpeg`, `image/png`, `image/webp`, max 10 MiB). writes the file under `ACHTUNG_UPLOAD_DIR` and sets `photo_path`. returns `400` on unsupported media types, `413` over 10 MiB, `404` for unknown incident ids.
+accepts multipart `file` (`image/jpeg`, `image/png`, `image/webp`, max 10 MiB) and optional `lat` (`-90..90`) + `lon` (`-180..180`) form fields (must be sent together; updates incident coordinates). writes the file under `ACHTUNG_UPLOAD_DIR` and sets `photo_path`. returns `400` on unsupported media types or partial coords, `413` over 10 MiB, `404` for unknown incident ids.
 
 ### `PATCH /api/v1/incidents/{incident_id}/vision`
 

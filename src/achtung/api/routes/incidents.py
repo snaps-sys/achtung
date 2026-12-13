@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile, status
 from sqlalchemy import select
 
 from achtung.api.deps import AppSettings, DbSession
@@ -73,7 +73,14 @@ async def upload_incident_photo(
     file: Annotated[UploadFile, File(...)],
     db: DbSession,
     settings: AppSettings,
+    lat: Annotated[float | None, Form(ge=-90.0, le=90.0)] = None,
+    lon: Annotated[float | None, Form(ge=-180.0, le=180.0)] = None,
 ) -> IncidentRow:
+    if (lat is None) != (lon is None):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="lat and lon must both be provided",
+        )
     row = _get_or_404(db, incident_id)
     ext = ALLOWED_IMAGE_TYPES.get(file.content_type or "")
     if ext is None:
@@ -97,6 +104,9 @@ async def upload_incident_photo(
     # TODO(dl-split): dispatch photo to raft-core split worker (DEC-002/DEC-006),
     # using fault-aware cut cost p_fail * (C_broker + D_{k-1} / B) over li et al. 2020.
     row.photo_path = str(dest)
+    if lat is not None and lon is not None:
+        row.lat = lat
+        row.lon = lon
     db.commit()
     db.refresh(row)
     return row
