@@ -63,7 +63,7 @@ query param: `offline` (`bool | null`, defaults to `ACHTUNG_OFFLINE`). runs `col
 
 ### `GET /api/v1/match`
 
-query params: `need`, `lat`, `lon`, `mode` (`weighted | baseline`, default `weighted`). ranks aid points via `matcher.rank` or `matcher.baseline`.
+query params: `lat`, `lon` (required), `need`, `mode` (`weighted | baseline`, default `weighted`). ranks aid points via `matcher.rank` or `matcher.baseline`.
 
 ### `GET /api/v1/route`
 
@@ -71,4 +71,4 @@ query params: `start_lat`, `start_lon`, `end_lat`, `end_lon`, `algo` (`astar | d
 
 ### `GET /api/v1/pipeline`
 
-query params: `need`, `lat`, `lon`, `algo`. runs `retrieval -> verifier -> matcher -> router` in one call and routes to the top-ranked aid point.
+query params: `lat`, `lon` (required), `need`, `algo`. runs `retrieval -> verifier -> matcher -> router` in one call and routes to the top-ranked aid point.

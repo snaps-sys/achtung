@@ -1,32 +1,32 @@
-# Achtung "college project"
+# Achtung
 
-Real-time disaster info + relief matching. KFS prototype. Intro to Algorithms course.
+real-time disaster info, incident tagging, relief matching, and road routing backend (kfs prototype).
 
 ## Run
 
 ```bash
 uv sync --group dev
-uv run achtung                                          # opens the TUI
-uv run achtung --cli --need food                        # plain output
-uv run python tools/evaluate.py
+uv run achtung                                          # starts fastapi on 127.0.0.1:8000
+uv run uvicorn achtung.api.app:app --reload             # dev server with reload
+uv run achtung --cli --need food                        # plain five-plugin cli demo
 uv run pytest -q
+uv run ruff check src tests tools
 ```
+
+## Configuration
+
+environment variables use the `ACHTUNG_` prefix:
+
+- `ACHTUNG_DATABASE_URL` (default `sqlite:///./achtung.db`)
+- `ACHTUNG_UPLOAD_DIR` (default `./uploads`)
+- `ACHTUNG_OFFLINE` (default `false`)
 
 ## Layout
 
 - `src/achtung/core/`: frozen contracts, models, base, store, registry, geo
-- `src/achtung/plugins/{collector,retrieval,verifier,matcher,router}/`: one owner each
-- `src/achtung/tui.py`: Textual TUI over the pipeline (need selector + four panels)
-- `src/achtung/data/`: `kfs_mock.json`, `kfs_graph.json` (OSM-derived)
-- `tools/evaluate.py`: Dijkstra vs A*, baseline vs weighted (for report)
-- `tests/`: contract + distance + pipeline
-
-## Owners
-
-| Plugin | Member | TODO |
-|---|---|---|
-| collector | P1 | live API parsing |
-| retrieval | P2 | map live feed kinds to needs |
-| verifier | P3 | threshold tuning |
-| matcher | P4 | weight search |
-| router | P5 | road closures |
+- `src/achtung/plugins/{collector,retrieval,verifier,matcher,router}/`: domain plugins
+- `src/achtung/db/`: sqlalchemy 2.0 models, engine/session setup, and repository helpers
+- `src/achtung/api/`: fastapi app, pydantic v2 schemas, dependencies, and `/api/v1/*` routes
+- `src/achtung/data/`: `kfs_mock.json`, `kfs_graph.json` (osm-derived)
+- `docs/API_SPEC.md`: rest endpoint contracts and invariants
+- `tests/`: contract, plugin, persistence, and fastapi endpoint tests
