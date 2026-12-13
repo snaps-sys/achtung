@@ -3,12 +3,14 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import requests
 
 from achtung.core.base import CollectorPlugin
 from achtung.core.context import PluginContext
 from achtung.core.models import DisasterReport
+from achtung.core.store import InMemoryStore
 
 MOCK = Path(__file__).parent.parent.parent / "data" / "kfs_mock.json"
 
@@ -27,6 +29,8 @@ class Collector(CollectorPlugin):
 
     def collect(self, ctx: PluginContext) -> list[DisasterReport]:
         """Try live, fallback to MOCK. Fill ctx.store."""
+        if not isinstance(ctx.store, InMemoryStore):
+            raise TypeError("collector requires InMemoryStore")
         ctx.store.clear()
         ctx.store.load_mock(MOCK)  # resources for matcher + offline reports
         if not ctx.config.get("offline"):
@@ -55,7 +59,7 @@ class Collector(CollectorPlugin):
                 reports.append(report)
         return reports
 
-    def _from_eonet(self, event: dict) -> DisasterReport | None:
+    def _from_eonet(self, event: dict[str, Any]) -> DisasterReport | None:
         """Map one EONET event to a report; None if it has no geometry."""
         geometry = event.get("geometry") or []
         if not geometry:

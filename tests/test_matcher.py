@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from achtung.core.models import UserQuery
+from achtung.core.store import InMemoryStore
 from achtung.main import build_ctx
 from achtung.plugins.matcher.plugin import Matcher
 
@@ -12,6 +13,7 @@ NOW = datetime(2026, 10, 16, 12, 0, 0, tzinfo=UTC)
 
 def _ctx(need: str = "all"):
     ctx = build_ctx(need=need)
+    assert isinstance(ctx.store, InMemoryStore)
     ctx.store.load_mock(MOCK, now=NOW)
     return ctx
 

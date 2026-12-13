@@ -3,8 +3,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-Adjacency = dict[str, dict[str, float]]
-NodeCoords = dict[str, tuple[float, float]]
+type Adjacency = dict[str, dict[str, float]]
+type NodeCoords = dict[str, tuple[float, float]]
 
 
 def load_graph() -> tuple[Adjacency, NodeCoords]:
@@ -13,7 +13,7 @@ def load_graph() -> tuple[Adjacency, NodeCoords]:
     if not path.exists():
         return {}, {}
 
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         data = json.load(f)
 
     nodes = data.get("nodes", {})
@@ -28,7 +28,7 @@ def load_graph() -> tuple[Adjacency, NodeCoords]:
     for n, info in nodes_dict.items():
         if isinstance(info, dict) and "lat" in info and "lon" in info:
             coords[n] = (info["lat"], info["lon"])
-        elif isinstance(info, (list, tuple)) and len(info) >= 2:
+        elif isinstance(info, list | tuple) and len(info) >= 2:
             coords[n] = (info[0], info[1])
 
     for edge in data.get("edges", []):

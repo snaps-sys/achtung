@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-Need = Literal["food", "water", "shelter", "medical", "all"]
+type Need = Literal["food", "water", "shelter", "medical", "all"]
 
 
 @dataclass(frozen=True)
