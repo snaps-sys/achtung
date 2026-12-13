@@ -47,10 +47,17 @@ class MatcherPlugin(BasePlugin):
     ) -> list[RankedResult]:
         """Weighted rank: dist + trust + capacity + freshness."""
 
+    def baseline(self, query: UserQuery, resources: list[Resource]) -> list[RankedResult]:
+        raise NotImplementedError
+
 
 class RouterPlugin(BasePlugin):
     @abstractmethod
     def route(
-        self, ctx: PluginContext, start: tuple[float, float], end: tuple[float, float], algo: str = "astar"
+        self,
+        ctx: PluginContext,
+        start: tuple[float, float],
+        end: tuple[float, float],
+        algo: str = "astar",
     ) -> RoutePath:
         """Shortest safe path. algo in {dijkstra, astar}."""

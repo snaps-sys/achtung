@@ -14,7 +14,8 @@ from achtung.core.registry import PLUGINS
 from achtung.main import build_ctx
 
 EXPECTED = {"collector", "retrieval", "verifier", "matcher", "router"}
-IMPLEMENTED = {"collector", "retrieval", "verifier", "matcher", "router"}  # plugins with real run(), add names here as they land
+# plugins with real run(), add names here as they land
+IMPLEMENTED = {"collector", "retrieval", "verifier", "matcher", "router"}
 BASES = {
     "collector": CollectorPlugin,
     "retrieval": RetrievalPlugin,
