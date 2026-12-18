@@ -6,18 +6,18 @@ tracks the move from mock json fixtures to real disaster data, two research nove
 
 - fastapi + sqlalchemy 2.0 + wal sqlite backend runs over the five preserved plugins (`collector`, `retrieval`, `verifier`, `matcher`, `router`).
 - `kfs_mock.json` and `kfs_graph.json` still back offline seeding and road routing.
-- incident photo upload (`POST /api/v1/incidents/{id}/photo`) and five-class cv tagging (`PATCH /api/v1/incidents/{id}/vision`) are wired at the rest boundary, with `raft-core` grpc worker dispatch still pending.
+- incident photo upload (`POST /api/v1/incidents/{id}/photo`) submits `coordinator.v1` `SubmitJob` to the rust leader, and the idempotent binary vision callback (`PATCH /api/v1/incidents/{id}/vision`, `hazard | normal`, integer confidence `1..=100`) updates incident state. the five-class cv classifier remains old roadmap scope; the deployed model is binary.
 
 ## real data track (drop mock jsons)
 
 - **osm road graph (`#33`)**: add `tools/fetch_osm_kfs.py` to pull the kafr el-sheikh drivable network via overpass / `osmnx`, extract the largest strongly connected component so dead-end islands never break routes, and store nodes/edges in sqlite.
 - **osm aid pois (`#17`)**: pull real kfs hospitals, clinics, pharmacies, drinking water, community centers, and mosques into `resources`, using documented per-facility capacity defaults when osm omits `capacity`.
 - **live crisis providers (`#12`, `#13`, `#14`, `#15`, `#16`, `#28`, `#29`)**: move eonet into a manifest-based provider registry alongside usgs earthquakes, gdacs multi-hazard alerts, and reliefweb situation reports, caching every pull in sqlite for offline snapshots (`#36`, `#39`).
-- **cv image datasets**: train and evaluate the five-class classifier (`flood`, `fire`, `collapsed_structure`, `blocked_road`, `normal`) on aider and crisismmd instead of synthetic samples.
+- **cv image datasets**: train and evaluate the binary `hazard | normal` (`MobileNetV3-Large`) classifier on aider and crisismmd instead of synthetic samples.
 
 ## novelty 1: hazard-closed-loop routing
 
-- **mechanism**: verified high-confidence cv incident tags (`flood`, `fire`, `collapsed_structure`, `blocked_road`) write ttl-bounded edge-weight penalties into the osm road graph (`#21`, `#22`, `#33`). increasing edge weights keeps the straight-line a* heuristic admissible. low-confidence tags surface as route warnings without closing the road, preserving the rumor invariant on the map.
+- **mechanism**: verified high-confidence binary cv hazard tags (`vision_label: "hazard"`) write ttl-bounded edge-weight penalties into the osm road graph (`#21`, `#22`, `#33`). increasing edge weights keeps the straight-line a* heuristic admissible. low-confidence tags surface as route warnings without closing the road, preserving the rumor invariant on the map.
 - **gain**: closes the loop between field photos, trust scoring, and shortest-path routing with measurable numbers (detour km, hazard avoidance rate, false-positive detour cost).
 - **failure point**: a 50 m gps drift or one misclassified photo can penalize a main arterial road if the confidence threshold is set too low.
 

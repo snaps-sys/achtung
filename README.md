@@ -18,7 +18,8 @@ uv run ruff check src tests tools
 environment variables use the `ACHTUNG_` prefix:
 
 - `ACHTUNG_DATABASE_URL` (default `sqlite:///./achtung.db`)
-- `ACHTUNG_UPLOAD_DIR` (default `./uploads`)
+- `ACHTUNG_UPLOAD_DIR` (default `./uploads`; photo paths are resolved to absolute paths, and the coordinator and worker processes must see the same directory)
+- `ACHTUNG_COORDINATOR_ADDR` (default `127.0.0.1:50051`; rust `coordinator.v1` gRPC endpoint)
 - `ACHTUNG_OFFLINE` (default `false`)
 
 ## Layout

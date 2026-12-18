@@ -6,7 +6,8 @@ rest interface over the five core plugins (`collector`, `retrieval`, `verifier`,
 
 - rumors stay in `reports` with `verified: false`. no endpoint deletes unverified posts.
 - `core/` and `plugins/` stay framework-free. routes hydrate an `InMemoryStore` snapshot per request.
-- incident vision tags accept the five disaster classes from `cv-disaster-vision`: `flood`, `fire`, `collapsed_structure`, `blocked_road`, `normal`.
+- incident vision tags are the binary `hazard | normal` result from the fixed `MobileNetV3-Large` classifier; `vision_confidence` is an integer in `1..=100`.
+- `PATCH /vision` is the coordinator callback only; mobile reads incidents and never calls it.
 
 ## endpoints
 
@@ -43,11 +44,11 @@ returns one incident (`200`) or `404`.
 
 ### `POST /api/v1/incidents/{incident_id}/photo`
 
-accepts multipart `file` (`image/jpeg`, `image/png`, `image/webp`, max 10 MiB) and optional `lat` (`-90..90`) + `lon` (`-180..180`) form fields (must be sent together; updates incident coordinates). writes the file under `ACHTUNG_UPLOAD_DIR` and sets `photo_path`. returns `400` on unsupported media types or partial coords, `413` over 10 MiB, `404` for unknown incident ids.
+accepts multipart `file` (`image/jpeg`, `image/png`, `image/webp`, max 10 MiB) and optional `lat` (`-90..90`) + `lon` (`-180..180`) form fields (must be sent together; updates incident coordinates). writes the file under the absolute `ACHTUNG_UPLOAD_DIR`, sets `photo_path`, sets `vision_status: "pending"` with a deterministic `job_id` from the incident id, photo sha256, and attempt, and submits `coordinator.v1` `SubmitJob` to `ACHTUNG_COORDINATOR_ADDR`. returns `400` on unsupported media types or partial coords, `413` over 10 MiB, `404` for unknown incident ids, and `503` when the coordinator rejects or is unreachable (photo and `pending` state stay saved; re-upload resubmits the same job id). re-uploading an already tagged identical photo returns the existing result without resubmitting; after a terminal failed callback it resubmits with the next attempt suffix.
 
 ### `PATCH /api/v1/incidents/{incident_id}/vision`
 
-sets `vision_label` (one of the five cv classes), `vision_confidence` (`0.0..1.0`), and `vision_status: "tagged"`.
+idempotent coordinator callback. body carries `job_id`, `status: "tagged" | "failed"`, and either binary `label: bool` with integer `confidence` (`1..=100`) for `tagged`, or `failure_reason` for `failed`. maps `label true -> vision_label "normal"`, `false -> "hazard"`, sets `vision_status`, stores `vision_failure_reason`, and clears fields for the other outcome. a stale `job_id` returns `200` without changing state; repeating the same job id and result returns `200` without writes; same job id with a conflicting result or result after the opposite terminal state returns `409`; missing required fields return `422`.
 
 ### `GET /api/v1/reports`
 
