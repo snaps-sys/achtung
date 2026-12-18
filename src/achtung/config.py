@@ -11,5 +11,6 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./achtung.db"
     upload_dir: Path = Path("./uploads")
+    coordinator_addr: str = "127.0.0.1:50051"
     offline: bool = False
     cors_origins: list[str] = ["*"]
