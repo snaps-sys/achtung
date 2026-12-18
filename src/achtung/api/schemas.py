@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from achtung.core.models import Need
 
-type VisionLabel = Literal["flood", "fire", "collapsed_structure", "blocked_road", "normal"]
+type VisionStatus = Literal["tagged", "failed"]
 type Severity = Literal["low", "medium", "high", "critical"]
 type ResourceKind = Literal["food", "water", "shelter", "medical"]
 type RouteAlgo = Literal["astar", "dijkstra"]
@@ -22,9 +22,20 @@ class IncidentCreate(BaseModel):
     lon: float | None = Field(default=None, ge=-180.0, le=180.0)
 
 
-class VisionTagUpdate(BaseModel):
-    vision_label: VisionLabel
-    vision_confidence: float = Field(ge=0.0, le=1.0)
+class VisionCallback(BaseModel):
+    job_id: str = Field(min_length=1)
+    status: VisionStatus
+    label: bool | None = None
+    confidence: int | None = Field(default=None, ge=1, le=100)
+    failure_reason: str | None = None
+
+    @model_validator(mode="after")
+    def check_fields(self) -> Self:
+        if self.status == "tagged" and (self.label is None or self.confidence is None):
+            raise ValueError("tagged requires label and confidence")
+        if self.status == "failed" and not (self.failure_reason and self.failure_reason.strip()):
+            raise ValueError("failed requires failure_reason")
+        return self
 
 
 class IncidentOut(BaseModel):
@@ -38,9 +49,11 @@ class IncidentOut(BaseModel):
     lat: float | None
     lon: float | None
     photo_path: str | None
+    vision_job_id: str | None
     vision_label: str | None
-    vision_confidence: float | None
+    vision_confidence: int | None
     vision_status: str
+    vision_failure_reason: str | None
     verified: bool
     created_at: datetime
     updated_at: datetime

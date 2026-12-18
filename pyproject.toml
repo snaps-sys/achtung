@@ -6,6 +6,8 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.115",
+    "grpcio>=1.86.1",
+    "protobuf>=7.35.1",
     "pydantic-settings>=2.7",
     "python-multipart>=0.0.20",
     "requests>=2.34",
@@ -21,6 +23,7 @@ achtung = "achtung.main:main"
 
 [dependency-groups]
 dev = [
+    "grpcio-tools>=1.86.1",
     "httpx2>=0.1",
     "pytest>=9",
     "ruff>=0.17",
@@ -33,9 +36,13 @@ build-backend = "uv_build"
 [tool.uv]
 package = true
 
+[tool.ty.src]
+exclude = ["src/achtung/integrations/coordinator_pb2*.py"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py314"
+extend-exclude = ["src/achtung/integrations/coordinator_pb2*.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

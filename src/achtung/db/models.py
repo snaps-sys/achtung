@@ -55,9 +55,11 @@ class IncidentRow(Base):
     lat: Mapped[float | None] = mapped_column(Float, nullable=True)
     lon: Mapped[float | None] = mapped_column(Float, nullable=True)
     photo_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    vision_job_id: Mapped[str | None] = mapped_column(String(256), nullable=True)
     vision_label: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    vision_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    vision_confidence: Mapped[int | None] = mapped_column(Integer, nullable=True)
     vision_status: Mapped[str] = mapped_column(String(32), default="pending")
+    vision_failure_reason: Mapped[str | None] = mapped_column(String(256), nullable=True)
     verified: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(
