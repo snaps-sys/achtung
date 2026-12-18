@@ -1,0 +1,32 @@
+syntax = "proto3";
+package coordinator.v1;
+
+service Coordinator {
+  rpc SubmitJob(SubmitJobRequest) returns (SubmitJobResponse);
+  rpc GetJob(GetJobRequest) returns (GetJobResponse);
+}
+
+message SubmitJobRequest {
+  string job_id = 1;
+  string incident_id = 2;
+  string photo_path = 3;
+  string trace_id = 4;
+}
+
+message SubmitJobResponse {
+  bool accepted = 1;
+  string leader_hint = 2;
+}
+
+message GetJobRequest {
+  string job_id = 1;
+}
+
+message GetJobResponse {
+  string state = 1;
+  bool label = 2;
+  uint32 confidence = 3;
+  uint32 cut_k = 4;
+  uint64 request_id = 5;
+  string failure_reason = 6;
+}
