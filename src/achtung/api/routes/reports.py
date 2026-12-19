@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 
-from achtung.api.deps import AppSettings, DbSession, PluginCtx
+from achtung.api.deps import AppSettings, DbSession, PluginCtx, require_admin_token
 from achtung.api.schemas import ReportListOut, SyncReportsOut
 from achtung.core.context import PluginContext
 from achtung.core.models import Need, UserQuery
@@ -38,7 +38,11 @@ def list_reports(
     }
 
 
-@router.post("/sync", response_model=SyncReportsOut)
+@router.post(
+    "/sync",
+    response_model=SyncReportsOut,
+    dependencies=[Depends(require_admin_token)],
+)
 def sync_reports(
     db: DbSession,
     settings: AppSettings,

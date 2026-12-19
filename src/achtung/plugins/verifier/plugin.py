@@ -13,6 +13,7 @@ TRUST = {
     "Kafr El-Sheikh Governorate": 0.9,
     "United Nations - WFP": 0.95,
     "United Nations - UNHCR": 0.95,
+    "NASA EONET": 0.8,
     "Resala NGO - Kafr El-Sheikh": 0.75,
     "Al-Ahram news": 0.6,
     "Facebook post": 0.3,
@@ -40,8 +41,9 @@ class Verifier(VerifierPlugin):
         confirmed: list[DisasterReport] = []
         unverified: list[DisasterReport] = []
         for report in reports:
-            is_confirmed = self.score(report) >= THRESHOLD
-            report = replace(report, verified=is_confirmed)
+            score = self.score(report)
+            is_confirmed = score >= THRESHOLD
+            report = replace(report, trust=score, verified=is_confirmed)
             if is_confirmed:
                 confirmed.append(report)
             else:

@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import hmac
 from collections.abc import Generator
 from typing import Annotated
 
-from fastapi import Depends, Query, Request
+from fastapi import Depends, Header, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
 from achtung.config import Settings
@@ -45,3 +46,25 @@ def get_user_query(
 
 PluginCtx = Annotated[PluginContext, Depends(get_ctx)]
 UserQueryDep = Annotated[UserQuery, Depends(get_user_query)]
+
+
+def _check_token(expected: str | None, provided: str | None) -> None:
+    # shortcut: unset token keeps local dev open; set ACHTUNG_*_TOKEN in prod.
+    if not expected:
+        return
+    if not provided or not hmac.compare_digest(provided, expected):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid token")
+
+
+def require_callback_token(
+    settings: AppSettings,
+    x_achtung_token: Annotated[str | None, Header()] = None,
+) -> None:
+    _check_token(settings.callback_token, x_achtung_token)
+
+
+def require_admin_token(
+    settings: AppSettings,
+    x_achtung_token: Annotated[str | None, Header()] = None,
+) -> None:
+    _check_token(settings.admin_token, x_achtung_token)

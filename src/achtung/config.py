@@ -14,3 +14,5 @@ class Settings(BaseSettings):
     coordinator_addr: str = "127.0.0.1:50051"
     offline: bool = False
     cors_origins: list[str] = ["*"]
+    callback_token: str | None = None
+    admin_token: str | None = None

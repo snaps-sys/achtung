@@ -4,7 +4,7 @@ from achtung.core.context import PluginContext
 from achtung.core.geo import haversine_km
 from achtung.core.models import RoutePath, UserQuery
 
-from .algorithms import astar, dijkstra
+from .algorithms import astar, dijkstra, heuristic_scale
 from .graph_loader import load_graph
 
 
@@ -13,6 +13,7 @@ class Router(RouterPlugin):
 
     def __init__(self) -> None:
         self.adj, self.coords = load_graph()
+        self._h_scale = heuristic_scale(self.adj, self.coords) if self.coords else 1.0
 
     def _nearest_node(self, target: str | tuple[float, float]) -> str:
         if isinstance(target, str):
@@ -44,7 +45,7 @@ class Router(RouterPlugin):
             path, dist, expanded = dijkstra(self.adj, start_node, end_node)
         else:
             path, dist, expanded = astar(
-                self.adj, start_node, end_node, self.coords
+                self.adj, start_node, end_node, self.coords, scale=self._h_scale
             )
 
         if not path:

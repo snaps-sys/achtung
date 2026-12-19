@@ -9,6 +9,9 @@ from .graph_loader import Adjacency, NodeCoords
 
 def dijkstra(graph: Adjacency, start: str, end: str) -> tuple[list[str], float, int]:
     """Shortest path; returns (path, km, nodes expanded)."""
+    if start not in graph or end not in graph:
+        return [], float("inf"), 0
+
     queue: list[tuple[float, str]] = [(0.0, start)]
     distances: dict[str, float] = {start: 0.0}
     came_from: dict[str, str] = {}
@@ -55,7 +58,7 @@ def heuristic_scale(graph: Adjacency, coords: NodeCoords) -> float:
     ratios: list[float] = []
     for u, neighbors in graph.items():
         for v, weight in neighbors.items():
-            if u < v and u in coords and v in coords and weight > 0:
+            if u in coords and v in coords and weight > 0:
                 straight = haversine_km(*coords[u], *coords[v])
                 if straight > 0:
                     ratios.append(weight / straight)
@@ -63,15 +66,22 @@ def heuristic_scale(graph: Adjacency, coords: NodeCoords) -> float:
 
 
 def astar(
-    graph: Adjacency, start: str, end: str, coords: NodeCoords | None = None
+    graph: Adjacency,
+    start: str,
+    end: str,
+    coords: NodeCoords | None = None,
+    scale: float | None = None,
 ) -> tuple[list[str], float, int]:
     """A* with a straight-line guess; returns (path, km, nodes expanded)."""
-    scale = heuristic_scale(graph, coords) if coords else 1.0
+    if start not in graph or end not in graph:
+        return [], float("inf"), 0
+
+    h_scale = scale if scale is not None else (heuristic_scale(graph, coords) if coords else 1.0)
 
     def h(node: str) -> float:
         if not coords or node not in coords or end not in coords:
             return 0.0
-        return scale * haversine_km(*coords[node], *coords[end])
+        return h_scale * haversine_km(*coords[node], *coords[end])
 
     queue: list[tuple[float, float, str]] = [(0.0, 0.0, start)]
     distances = {start: 0.0}
