@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import hmac
 from collections.abc import Generator
 from typing import Annotated
 
-from fastapi import Depends, Query, Request
+from fastapi import Depends, Header, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
 from achtung.config import Settings
@@ -45,3 +46,29 @@ def get_user_query(
 
 PluginCtx = Annotated[PluginContext, Depends(get_ctx)]
 UserQueryDep = Annotated[UserQuery, Depends(get_user_query)]
+
+
+def _check_bearer(expected: str | None, authorization: str | None) -> None:
+    if expected is None:
+        return
+    scheme, _, token = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not hmac.compare_digest(token, expected):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="invalid or missing bearer token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+def require_callback_auth(
+    settings: AppSettings,
+    authorization: Annotated[str | None, Header()] = None,
+) -> None:
+    _check_bearer(settings.callback_token, authorization)
+
+
+def require_admin_auth(
+    settings: AppSettings,
+    authorization: Annotated[str | None, Header()] = None,
+) -> None:
+    _check_bearer(settings.admin_token, authorization)

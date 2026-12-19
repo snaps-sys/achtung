@@ -51,3 +51,28 @@ def test_nearest_resource_wins_baseline():
     q: UserQuery = ctx.config["query"]
     results = Matcher().baseline(q, ctx.store.resources)
     assert results[0].distance_km == min(r.distance_km for r in results)
+
+
+def test_freshness_neutral_without_nearby_reports_and_clamps_negative_age():
+    from achtung.core.models import DisasterReport, Resource
+
+    ctx = build_ctx(need="all")
+    assert isinstance(ctx.store, InMemoryStore)
+    far = Resource(id="r1", kind="food", name="Far", lat=0.0, lon=0.0, capacity=10, source="x", trust=0.5, verified=False)
+    assert Matcher._freshness(ctx, far) == 0.5
+
+    ctx.store.reports.append(
+        DisasterReport(
+            id="rep1",
+            source="x",
+            text="t",
+            kind="flood",
+            lat=0.0,
+            lon=0.0,
+            hours_ago=-1.0,
+            observed_at=None,  # type: ignore[arg-type]
+            trust=0.5,
+            verified=False,
+        )
+    )
+    assert Matcher._freshness(ctx, far) == 1.0

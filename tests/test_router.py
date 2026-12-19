@@ -55,6 +55,9 @@ def test_route_validation_and_snapping():
     with pytest.raises(ValueError):
         router.route(ctx, "user", "nosuch")
 
+    with pytest.raises(ValueError):
+        router.route(ctx, "nosuch", "nosuch")
+
 
 def test_router_graph_load_and_execution():
     ctx = build_ctx()

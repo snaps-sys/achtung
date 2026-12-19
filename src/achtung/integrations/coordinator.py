@@ -1,12 +1,26 @@
 from __future__ import annotations
 
+import threading
+
 import grpc
 
 from achtung.integrations import coordinator_pb2, coordinator_pb2_grpc
 
+_channels: dict[str, grpc.Channel] = {}
+_channels_lock = threading.Lock()
+
 
 class CoordinatorUnavailable(RuntimeError):
     pass
+
+
+def _get_channel(addr: str) -> grpc.Channel:
+    with _channels_lock:
+        channel = _channels.get(addr)
+        if channel is None:
+            channel = grpc.insecure_channel(addr)
+            _channels[addr] = channel
+        return channel
 
 
 def _dialable_hint(hint: str) -> str | None:
@@ -14,6 +28,8 @@ def _dialable_hint(hint: str) -> str | None:
     if not sep or not host or not port.isdigit() or not 0 < int(port) < 65536:
         return None
     if host.startswith("[") != host.endswith("]"):
+        return None
+    if ":" in host and not (host.startswith("[") and host.endswith("]")):
         return None
     return hint
 
@@ -25,15 +41,31 @@ def _submit(
 ) -> str | None:
     # accepted -> None, rejected -> leader_hint
     try:
-        with grpc.insecure_channel(addr) as channel:
-            response = coordinator_pb2_grpc.CoordinatorStub(channel).SubmitJob(
-                request, timeout=timeout
-            )
+        response = coordinator_pb2_grpc.CoordinatorStub(_get_channel(addr)).SubmitJob(
+            request, timeout=timeout
+        )
     except grpc.RpcError as exc:
         raise CoordinatorUnavailable(
             f"coordinator {addr}: {exc.code().name}"  # ty: ignore[missing-attribute]
         ) from exc
     return None if response.accepted else response.leader_hint
+
+
+def get_job(
+    addr: str,
+    job_id: str,
+    *,
+    timeout: float = 5.0,
+) -> coordinator_pb2.GetJobResponse:  # ty: ignore[missing-attribute]
+    request = coordinator_pb2.GetJobRequest(job_id=job_id)  # ty: ignore[missing-attribute]
+    try:
+        return coordinator_pb2_grpc.CoordinatorStub(_get_channel(addr)).GetJob(
+            request, timeout=timeout
+        )
+    except grpc.RpcError as exc:
+        raise CoordinatorUnavailable(
+            f"coordinator {addr}: {exc.code().name}"  # ty: ignore[missing-attribute]
+        ) from exc
 
 
 def submit_job(

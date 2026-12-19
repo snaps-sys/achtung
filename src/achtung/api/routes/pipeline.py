@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query, status
 
 from achtung.api.deps import PluginCtx, UserQueryDep
 from achtung.api.schemas import PipelineOut, RouteAlgo
@@ -24,7 +24,15 @@ def run_full_pipeline(
     route = None
     if ranked:
         best = ranked[0].resource
-        route = get("router").route(ctx, (query.lat, query.lon), (best.lat, best.lon), algo=algo)
+        try:
+            route = get("router").route(
+                ctx, (query.lat, query.lon), (best.lat, best.lon), algo=algo
+            )
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
 
     return {
         "need": query.need,

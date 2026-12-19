@@ -1,6 +1,8 @@
 """P4 matcher: distance-sort baseline vs weighted rank. Owner: P4."""
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from achtung.core.base import MatcherPlugin
 from achtung.core.context import PluginContext
 from achtung.core.geo import haversine_km
@@ -72,16 +74,23 @@ class Matcher(MatcherPlugin):
     def _freshness(ctx: PluginContext, resource: Resource) -> float:
         """Resources carry no timestamp: proxy with the newest nearby report.
 
-        Nearest report within 5 km gives its age in hours; score = 1/(1+hours).
-        Neutral 1.0 when no reports are available (offline / empty store).
+        Nearest report within 5 km gives its age in hours; score = 1/(1+age).
+        Neutral 0.5 when no nearby reports are available so uncorroborated
+        resources do not outscore fresh corroborated ones.
         """
+        now = datetime.now(UTC)
         best: float | None = None
         for rep in ctx.store.reports:
             d = haversine_km(resource.lat, resource.lon, rep.lat, rep.lon)
             if d > 5.0:
                 continue
-            if best is None or rep.hours_ago < best:
-                best = rep.hours_ago
+            age = (
+                max(0.0, (now - rep.observed_at).total_seconds() / 3600.0)
+                if rep.observed_at is not None
+                else max(0.0, rep.hours_ago)
+            )
+            if best is None or age < best:
+                best = age
         if best is None:
-            return 1.0
+            return 0.5
         return 1.0 / (1.0 + best)

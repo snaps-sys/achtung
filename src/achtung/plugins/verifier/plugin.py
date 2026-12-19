@@ -18,6 +18,7 @@ TRUST = {
     "Facebook post": 0.3,
     "WhatsApp forward": 0.2,
     "TikTok video": 0.25,
+    "NASA EONET": 0.8,
 }
 
 THRESHOLD = 0.6
@@ -40,8 +41,9 @@ class Verifier(VerifierPlugin):
         confirmed: list[DisasterReport] = []
         unverified: list[DisasterReport] = []
         for report in reports:
-            is_confirmed = self.score(report) >= THRESHOLD
-            report = replace(report, verified=is_confirmed)
+            score = self.score(report)
+            is_confirmed = score >= THRESHOLD
+            report = replace(report, trust=score, verified=is_confirmed)
             if is_confirmed:
                 confirmed.append(report)
             else:
